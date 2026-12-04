@@ -1,4 +1,3 @@
-
 import streamlit as st
 import joblib
 import re
@@ -220,6 +219,12 @@ def extract_text(file):
         for page in reader.pages
     )
 
+def clean_text(text):
+    text = str(text).lower()
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
 # ---------------- KEYWORDS ----------------
 STOP_WORDS = {
     "with", "from", "that", "this", "were", "have",
@@ -384,14 +389,21 @@ if st.button("Analyze Report", use_container_width=True):
         if not report_text.strip():
             st.error("Please upload a readable report or paste text.")
         else:
-            vector = tfidf.transform([report_text])
+            vector = tfidf.transform([clean_text(report_text)])
             prediction = str(model.predict(vector)[0])
+            scores = model.decision_function(vector)[0]
+            top3 = sorted(
+                zip(model.classes_, scores),
+                key=lambda x: x[1],
+                reverse=True
+            )[:3]
             keywords = extract_keywords(report_text)
             summary = make_summary(report_text)
 
             st.session_state.analysis = {
                 "text": report_text,
                 "prediction": prediction,
+                "top3": top3,
                 "keywords": keywords,
                 "summary": summary
             }
@@ -405,6 +417,7 @@ if "analysis" in st.session_state:
 
     report_text = result["text"]
     prediction = result["prediction"]
+    top3 = result.get("top3", [])
     keywords = result["keywords"]
     summary = result["summary"]
 
@@ -428,6 +441,19 @@ if "analysis" in st.session_state:
             <div class="result-value">{len(report_text.split())} words</div>
         </div>
         """, unsafe_allow_html=True)
+
+    # Top 3 Specialties
+    if top3:
+        st.subheader("Top 3 Possible Specialties")
+        chips = "".join(
+            f"<span class='keyword'>{html.escape(str(name))} ({score:.2f})</span>"
+            for name, score in top3
+        )
+        st.markdown(chips, unsafe_allow_html=True)
+        st.caption(
+            "Higher score means a better match. If the scores are close, "
+            "the model is not very sure."
+        )
 
     # Smart Summary
     st.subheader("Smart Summary")
@@ -481,5 +507,5 @@ if "analysis" in st.session_state:
 
 st.divider()
 st.caption(
-    "MediLens AI | NLP and Machine Learning | Educational use only"
+    "MediLens AI | NLP and Machine Learning"
 )
