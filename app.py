@@ -35,14 +35,26 @@ except Exception:
     )
     st.stop()
 
-# ---------------- THEME (light only) ----------------
-bg = "#F2F7FD"
-panel = "#FFFFFF"
-text = "#203047"
-muted = "#64748B"
-accent = "#3978C5"
-soft = "#E5F0FF"
-border = "#D5E4F5"
+# ---------------- THEME ----------------
+if "light_mode" not in st.session_state:
+    st.session_state.light_mode = True
+
+if st.session_state.light_mode:
+    bg = "#F2F7FD"
+    panel = "#FFFFFF"
+    text = "#203047"
+    muted = "#64748B"
+    accent = "#3978C5"
+    soft = "#E5F0FF"
+    border = "#D5E4F5"
+else:
+    bg = "#111827"
+    panel = "#1B2638"
+    text = "#E5EDF8"
+    muted = "#A5B4C8"
+    accent = "#76A9FA"
+    soft = "#253750"
+    border = "#34445B"
 
 st.markdown(f"""
 <style>
@@ -53,7 +65,7 @@ st.markdown(f"""
 
 .block-container {{
     max-width: 1100px;
-    padding-top: 3rem;
+    padding-top: 4rem;
     padding-bottom: 3rem;
 }}
 
@@ -125,6 +137,19 @@ hr {{
 }}
 </style>
 """, unsafe_allow_html=True)
+
+# ---------------- THEME TOGGLE (right side) ----------------
+empty_col, theme_col = st.columns([4, 1])
+
+with theme_col:
+    theme_label = (
+        "Switch to dark mode"
+        if st.session_state.light_mode
+        else "Switch to light mode"
+    )
+    if st.button(theme_label, use_container_width=True):
+        st.session_state.light_mode = not st.session_state.light_mode
+        st.rerun()
 
 # ---------------- INPUT ----------------
 st.subheader("Upload Medical Report")
