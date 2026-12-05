@@ -2,8 +2,6 @@ import streamlit as st
 import joblib
 import re
 import html
-import os
-import base64
 from collections import Counter
 from io import BytesIO
 from pypdf import PdfReader
@@ -37,36 +35,14 @@ except Exception:
     )
     st.stop()
 
-# ---------------- LOGO (base64 so it can sit inside HTML) ----------------
-@st.cache_data
-def load_logo_base64(path="logo.png"):
-    if os.path.exists(path):
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode()
-    return None
-
-logo_b64 = load_logo_base64()
-
-# ---------------- THEME ----------------
-if "light_mode" not in st.session_state:
-    st.session_state.light_mode = True
-
-if st.session_state.light_mode:
-    bg = "#F2F7FD"
-    panel = "#FFFFFF"
-    text = "#203047"
-    muted = "#64748B"
-    accent = "#3978C5"
-    soft = "#E5F0FF"
-    border = "#D5E4F5"
-else:
-    bg = "#111827"
-    panel = "#1B2638"
-    text = "#E5EDF8"
-    muted = "#A5B4C8"
-    accent = "#76A9FA"
-    soft = "#253750"
-    border = "#34445B"
+# ---------------- THEME (light only) ----------------
+bg = "#F2F7FD"
+panel = "#FFFFFF"
+text = "#203047"
+muted = "#64748B"
+accent = "#3978C5"
+soft = "#E5F0FF"
+border = "#D5E4F5"
 
 st.markdown(f"""
 <style>
@@ -77,53 +53,12 @@ st.markdown(f"""
 
 .block-container {{
     max-width: 1100px;
-    padding-top: 4rem;
+    padding-top: 3rem;
     padding-bottom: 3rem;
 }}
 
 h1, h2, h3, p, label {{
     color: {text};
-}}
-
-.header-card {{
-    display: flex;
-    align-items: center;
-    gap: 22px;
-    background: {panel};
-    border: 1px solid {border};
-    border-radius: 16px;
-    padding: 22px 26px;
-    margin: 10px 0 18px 0;
-}}
-
-.header-logo {{
-    width: 84px;
-    height: 84px;
-    border-radius: 14px;
-    object-fit: cover;
-    flex-shrink: 0;
-}}
-
-.header-title {{
-    color: {text};
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1.15;
-    margin: 0;
-}}
-
-.header-tag {{
-    color: {accent};
-    font-size: 14px;
-    font-weight: 600;
-    margin-top: 4px;
-}}
-
-.subtitle {{
-    color: {muted};
-    line-height: 1.6;
-    font-size: 15px;
-    margin-top: 8px;
 }}
 
 .result-card {{
@@ -190,44 +125,6 @@ hr {{
 }}
 </style>
 """, unsafe_allow_html=True)
-
-# ---------------- THEME TOGGLE (right side) ----------------
-empty_col, theme_col = st.columns([4, 1])
-
-with theme_col:
-    theme_label = (
-        "Switch to dark mode"
-        if st.session_state.light_mode
-        else "Switch to light mode"
-    )
-    if st.button(theme_label, use_container_width=True):
-        st.session_state.light_mode = not st.session_state.light_mode
-        st.rerun()
-
-# ---------------- HEADER (logo + title together) ----------------
-logo_html = (
-    f'<img class="header-logo" src="data:image/png;base64,{logo_b64}">'
-    if logo_b64 else ""
-)
-
-st.markdown(f"""
-<div class="header-card">
-    {logo_html}
-    <div>
-        <div class="header-title">MediLens AI</div>
-        <div class="header-tag">AI-Based Medical Report Analyzer</div>
-        <div class="subtitle">
-            Extract important terms, read a short summary and
-            download the analysis for future reference.
-        </div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-st.info(
-    "For educational and informational use only. "
-    "This tool does not provide medical diagnosis or treatment."
-)
 
 # ---------------- INPUT ----------------
 st.subheader("Upload Medical Report")
