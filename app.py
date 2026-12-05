@@ -3,6 +3,7 @@ import joblib
 import re
 import html
 import os
+import base64
 from collections import Counter
 from io import BytesIO
 from pypdf import PdfReader
@@ -36,6 +37,16 @@ except Exception:
     )
     st.stop()
 
+# ---------------- LOGO (base64 so it can sit inside HTML) ----------------
+@st.cache_data
+def load_logo_base64(path="logo.png"):
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode()
+    return None
+
+logo_b64 = load_logo_base64()
+
 # ---------------- THEME ----------------
 if "light_mode" not in st.session_state:
     st.session_state.light_mode = True
@@ -66,7 +77,7 @@ st.markdown(f"""
 
 .block-container {{
     max-width: 1100px;
-    padding-top: 2rem;
+    padding-top: 4rem;
     padding-bottom: 3rem;
 }}
 
@@ -75,16 +86,44 @@ h1, h2, h3, p, label {{
 }}
 
 .header-card {{
+    display: flex;
+    align-items: center;
+    gap: 22px;
     background: {panel};
     border: 1px solid {border};
     border-radius: 16px;
-    padding: 24px;
-    margin: 14px 0 22px 0;
+    padding: 22px 26px;
+    margin: 10px 0 18px 0;
+}}
+
+.header-logo {{
+    width: 84px;
+    height: 84px;
+    border-radius: 14px;
+    object-fit: cover;
+    flex-shrink: 0;
+}}
+
+.header-title {{
+    color: {text};
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0;
+}}
+
+.header-tag {{
+    color: {accent};
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 4px;
 }}
 
 .subtitle {{
     color: {muted};
-    line-height: 1.7;
+    line-height: 1.6;
+    font-size: 15px;
+    margin-top: 8px;
 }}
 
 .result-card {{
@@ -152,8 +191,8 @@ hr {{
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- HEADER ----------------
-theme_col, empty_col = st.columns([1, 5])
+# ---------------- THEME TOGGLE (right side) ----------------
+empty_col, theme_col = st.columns([4, 1])
 
 with theme_col:
     theme_label = (
@@ -161,28 +200,26 @@ with theme_col:
         if st.session_state.light_mode
         else "Switch to light mode"
     )
-    if st.button(theme_label):
+    if st.button(theme_label, use_container_width=True):
         st.session_state.light_mode = not st.session_state.light_mode
         st.rerun()
 
-# Optional custom logo: save it as logo.png
-if os.path.exists("logo.png"):
-    logo_col, title_col = st.columns([1, 5])
-    with logo_col:
-        st.image("logo.png", width=90)
-    with title_col:
-        st.title("MediLens AI")
-        st.caption("AI-Based Medical Report Analyzer")
-else:
-    st.title("MediLens AI")
-    st.caption("AI-Based Medical Report Analyzer")
+# ---------------- HEADER (logo + title together) ----------------
+logo_html = (
+    f'<img class="header-logo" src="data:image/png;base64,{logo_b64}">'
+    if logo_b64 else ""
+)
 
-st.markdown("""
+st.markdown(f"""
 <div class="header-card">
-    <h3>Medical Report Analysis</h3>
-    <div class="subtitle">
-        Extract important terms, read a short summary and
-        download the analysis for future reference.
+    {logo_html}
+    <div>
+        <div class="header-title">MediLens AI</div>
+        <div class="header-tag">AI-Based Medical Report Analyzer</div>
+        <div class="subtitle">
+            Extract important terms, read a short summary and
+            download the analysis for future reference.
+        </div>
     </div>
 </div>
 """, unsafe_allow_html=True)
